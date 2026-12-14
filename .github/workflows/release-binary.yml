@@ -15,7 +15,7 @@ concurrency:
 jobs:
   build:
     name: Build and attach Tunnelblick DMGs
-    runs-on: [self-hosted, macOS, tunnelblick-release]
+    runs-on: macos-15
     timeout-minutes: 360
     env:
       TAG_NAME: ${{ github.ref_name }}
@@ -23,6 +23,13 @@ jobs:
     steps:
       - name: Check out tagged source
         uses: actions/checkout@v4
+
+      - name: Select Xcode and install GNU autotools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo xcode-select --switch /Applications/Xcode_26.0.1.app/Contents/Developer
+          brew install autoconf automake libtool
 
       - name: Verify release environment and tag
         shell: bash

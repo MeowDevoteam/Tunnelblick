@@ -4,14 +4,11 @@
 
 ## Runner requirements
 
-The workflow uses a self-hosted macOS runner labeled `tunnelblick-release`. Configure a dedicated runner for this repository with:
+The workflow uses GitHub's hosted `macos-15` runner; no self-hosted Mac or runner registration is needed. It selects Xcode 26.0.1 and installs GNU autotools during the job. The hosted image must continue to provide Xcode 26.0.1 at `/Applications/Xcode_26.0.1.app`.
 
-- Xcode 26.0.1 selected and granted Full Disk Access (the Release build creates disk images).
-- GNU autotools (`autoconf`, `automake`, and `libtool`), Xcode command-line tools, and Rosetta 2 on Apple Silicon.
-- GitHub CLI (`gh`).
-- The repository's supported legacy Xcode build location and enough disk space for the first third-party build.
+The source build guide requires Full Disk Access for Xcode when creating Release disk images. The hosted runner's ability to complete this step must be confirmed by a successful workflow run; if macOS privacy permissions block disk image creation, use a runner setup that supports the required permission.
 
-Restrict creation of beta tags to trusted maintainers. This workflow executes tagged source code on the self-hosted machine. In repository Actions settings, allow the workflow's `GITHUB_TOKEN` to have read/write contents access so it can create or update the draft release.
+In repository Actions settings, allow the workflow's `GITHUB_TOKEN` to have read/write contents access so it can create or update the draft release.
 
 ## Running a release
 
