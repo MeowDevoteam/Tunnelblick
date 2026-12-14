@@ -1,0 +1,117 @@
+name: Build release binaries
+
+on:
+  push:
+    tags:
+      - '*beta*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build and attach Tunnelblick DMGs
+    runs-on: [self-hosted, macOS, tunnelblick-release]
+    timeout-minutes: 360
+    env:
+      TAG_NAME: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check out tagged source
+        uses: actions/checkout@v4
+
+      - name: Verify release environment and tag
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(tr -d '\r\n' < tunnelblick/TBVersionString.txt)"
+          if [[ "$TAG_NAME" != "$version" ]]; then
+            echo "Tag '$TAG_NAME' does not match TBVersionString.txt ('$version')." >&2
+            exit 1
+          fi
+          if ! xcodebuild -version | grep -Fxq 'Xcode 26.0.1'; then
+            echo "Tunnelblick release builds require Xcode 26.0.1." >&2
+            xcodebuild -version >&2
+            exit 1
+          fi
+          for tool in autoconf automake libtool; do
+            command -v "$tool" >/dev/null || {
+              echo "Required build tool '$tool' is missing." >&2
+              exit 1
+            }
+          done
+          command -v gh >/dev/null || {
+            echo "GitHub CLI is required to create and upload release assets." >&2
+            exit 1
+          }
+
+      - name: Run authentication regression tests
+        run: python3 tests/run-tests.py
+
+      - name: Build Tunnelblick Release
+        working-directory: tunnelblick
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project Tunnelblick.xcodeproj \
+            -target Tunnelblick \
+            -configuration Release \
+            -sdk macosx \
+            SYMROOT="$GITHUB_WORKSPACE/tunnelblick/build" \
+            OBJROOT="$GITHUB_WORKSPACE/tunnelblick/build/obj"
+
+      - name: Verify and checksum release images
+        id: assets
+        shell: bash
+        working-directory: tunnelblick
+        run: |
+          set -euo pipefail
+          build="$(tr -d '\r\n' < TBBuildNumber.txt)"
+          unsigned="build/Release/Tunnelblick.dmg"
+          signed="build/Release/Signed/Tunnelblick.dmg"
+          test -s "$unsigned"
+          test -s "$signed"
+          unsigned_asset="$RUNNER_TEMP/Tunnelblick-${TAG_NAME}-build${build}-unsigned.dmg"
+          signed_asset="$RUNNER_TEMP/Tunnelblick-${TAG_NAME}-build${build}-ad-hoc-signed.dmg"
+          cp "$unsigned" "$unsigned_asset"
+          cp "$signed" "$signed_asset"
+          (
+            cd "$RUNNER_TEMP"
+            shasum -a 256 "$(basename "$unsigned_asset")" "$(basename "$signed_asset")" > SHA256SUMS.txt
+          )
+          echo "unsigned=$unsigned_asset" >> "$GITHUB_OUTPUT"
+          echo "signed=$signed_asset" >> "$GITHUB_OUTPUT"
+          echo "checksums=$RUNNER_TEMP/SHA256SUMS.txt" >> "$GITHUB_OUTPUT"
+
+      - name: Create or update draft prerelease
+        shell: bash
+        env:
+          UNSIGNED_DMG: ${{ steps.assets.outputs.unsigned }}
+          SIGNED_DMG: ${{ steps.assets.outputs.signed }}
+          CHECKSUMS: ${{ steps.assets.outputs.checksums }}
+        run: |
+          set -euo pipefail
+          build="$(tr -d '\r\n' < tunnelblick/TBBuildNumber.txt)"
+          title="Tunnelblick ${TAG_NAME} (build ${build})"
+          notes="Automated macOS Release build from commit ${GITHUB_SHA}.
+
+          Includes the unsigned and ad-hoc-signed distribution disk images. These images are not Developer ID signed or notarized."
+          if gh release view "$TAG_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG_NAME" \
+              "$UNSIGNED_DMG" "$SIGNED_DMG" "$CHECKSUMS" \
+              --repo "$GITHUB_REPOSITORY" \
+              --clobber
+          else
+            gh release create "$TAG_NAME" \
+              "$UNSIGNED_DMG" "$SIGNED_DMG" "$CHECKSUMS" \
+              --repo "$GITHUB_REPOSITORY" \
+              --verify-tag \
+              --title "$title" \
+              --notes "$notes" \
+              --draft \
+              --prerelease
+          fi
