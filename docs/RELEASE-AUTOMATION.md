@@ -4,7 +4,7 @@
 
 ## Runner requirements
 
-The workflow uses GitHub's hosted `macos-15` runner; no self-hosted Mac or runner registration is needed. It selects Xcode 26.0.1 and installs GNU autotools during the job. The hosted image must continue to provide Xcode 26.0.1 at `/Applications/Xcode_26.0.1.app`.
+The workflow uses GitHub's hosted `macos-15-intel` runner; no self-hosted Mac or runner registration is needed. It selects Xcode 26.0.1 and installs GNU autotools during the job. The hosted image must continue to provide Xcode 26.0.1 at `/Applications/Xcode_26.0.1.app`. Tunnelblick builds a universal binary on either Intel or Apple Silicon; using Intel avoids the Rosetta setup needed by the legacy LZO build on Apple Silicon.
 
 The source build guide requires Full Disk Access for Xcode when creating Release disk images. The hosted runner's ability to complete this step must be confirmed by a successful workflow run; if macOS privacy permissions block disk image creation, use a runner setup that supports the required permission.
 
