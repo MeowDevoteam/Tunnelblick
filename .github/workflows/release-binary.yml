@@ -4,12 +4,18 @@ on:
   push:
     tags:
       - '*beta*'
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing beta tag to build (for example, v10.1beta07)
+        required: true
+        type: string
 
 permissions:
   contents: write
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-${{ inputs.release_tag || github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -18,11 +24,13 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 360
     env:
-      TAG_NAME: ${{ github.ref_name }}
+      TAG_NAME: ${{ inputs.release_tag || github.ref_name }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - name: Check out tagged source
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.release_tag || github.ref }}
 
       - name: Select Xcode and install GNU autotools
         shell: bash
@@ -36,7 +44,8 @@ jobs:
         run: |
           set -euo pipefail
           version="$(tr -d '\r\n' < tunnelblick/TBVersionString.txt)"
-          if [[ "$TAG_NAME" != "$version" ]]; then
+          tag_version="${TAG_NAME#v}"
+          if [[ "$tag_version" != "$version" ]]; then
             echo "Tag '$TAG_NAME' does not match TBVersionString.txt ('$version')." >&2
             exit 1
           fi
@@ -103,8 +112,9 @@ jobs:
         run: |
           set -euo pipefail
           build="$(tr -d '\r\n' < tunnelblick/TBBuildNumber.txt)"
+          source_commit="$(git rev-parse HEAD)"
           title="Tunnelblick ${TAG_NAME} (build ${build})"
-          notes="Automated macOS Release build from commit ${GITHUB_SHA}.
+          notes="Automated macOS Release build from commit ${source_commit}.
 
           Includes the unsigned and ad-hoc-signed distribution disk images. These images are not Developer ID signed or notarized."
           if gh release view "$TAG_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
