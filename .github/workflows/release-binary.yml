@@ -49,9 +49,10 @@ jobs:
             echo "Tag '$TAG_NAME' does not match TBVersionString.txt ('$version')." >&2
             exit 1
           fi
-          if ! xcodebuild -version | grep -Fxq 'Xcode 26.0.1'; then
+          xcode_version="$(xcodebuild -version)"
+          if ! grep -Fxq 'Xcode 26.0.1' <<< "$xcode_version"; then
             echo "Tunnelblick release builds require Xcode 26.0.1." >&2
-            xcodebuild -version >&2
+            printf '%s\n' "$xcode_version" >&2
             exit 1
           fi
           for tool in autoconf automake libtool; do
