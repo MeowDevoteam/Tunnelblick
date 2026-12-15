@@ -131,6 +131,10 @@ static void cryptoTests(void) {
     NSArray *expected = @[@"94287082", @"07081804", @"14050471", @"89005924", @"69279037", @"65353130"];
     for (NSUInteger i = 0; i < expected.count; i++) {
         NSString *code = [TBTotpGenerator generateCodeWithSecret: secret digits: 8 period: 30 atTime: times[i]];
+        if (![code isEqualToString: expected[i]]) {
+            fprintf(stderr, "TOTP vector %lu at %.0f: expected %s, got %s\n",
+                    (unsigned long)i, times[i], [expected[i] UTF8String], [code UTF8String] ?: "(nil)");
+        }
         assert([code isEqualToString: expected[i]]);
     }
     assert([[TBTotpGenerator generateCodeWithSecret: secret digits: 6 period: 30 atTime: 59] isEqualToString: @"287082"]);
