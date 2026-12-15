@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build and attach Tunnelblick DMGs
+    name: Build and attach Tunnelblick packages
     runs-on: macos-15-intel
     timeout-minutes: 360
     env:
@@ -90,18 +90,26 @@ jobs:
           build="$(tr -d '\r\n' < TBBuildNumber.txt)"
           unsigned="build/Release/Tunnelblick.dmg"
           signed="build/Release/Signed/Tunnelblick.dmg"
+          signed_app="build/Release/Signed/Tunnelblick.app"
           test -s "$unsigned"
           test -s "$signed"
+          test -d "$signed_app"
           unsigned_asset="$RUNNER_TEMP/Tunnelblick-${TAG_NAME}-build${build}-unsigned.dmg"
           signed_asset="$RUNNER_TEMP/Tunnelblick-${TAG_NAME}-build${build}-ad-hoc-signed.dmg"
+          app_asset="$RUNNER_TEMP/Tunnelblick-${TAG_NAME}-build${build}-ad-hoc-signed-app.zip"
           cp "$unsigned" "$unsigned_asset"
           cp "$signed" "$signed_asset"
+          ditto -c -k --sequesterRsrc --keepParent "$signed_app" "$app_asset"
           (
             cd "$RUNNER_TEMP"
-            shasum -a 256 "$(basename "$unsigned_asset")" "$(basename "$signed_asset")" > SHA256SUMS.txt
+            shasum -a 256 \
+              "$(basename "$unsigned_asset")" \
+              "$(basename "$signed_asset")" \
+              "$(basename "$app_asset")" > SHA256SUMS.txt
           )
           echo "unsigned=$unsigned_asset" >> "$GITHUB_OUTPUT"
           echo "signed=$signed_asset" >> "$GITHUB_OUTPUT"
+          echo "appzip=$app_asset" >> "$GITHUB_OUTPUT"
           echo "checksums=$RUNNER_TEMP/SHA256SUMS.txt" >> "$GITHUB_OUTPUT"
 
       - name: Create or update draft prerelease
@@ -109,6 +117,7 @@ jobs:
         env:
           UNSIGNED_DMG: ${{ steps.assets.outputs.unsigned }}
           SIGNED_DMG: ${{ steps.assets.outputs.signed }}
+          APP_ZIP: ${{ steps.assets.outputs.appzip }}
           CHECKSUMS: ${{ steps.assets.outputs.checksums }}
         run: |
           set -euo pipefail
@@ -117,15 +126,20 @@ jobs:
           title="Tunnelblick ${TAG_NAME} (build ${build})"
           notes="Automated macOS Release build from commit ${source_commit}.
 
-          Includes the unsigned and ad-hoc-signed distribution disk images. These images are not Developer ID signed or notarized."
+          Includes unsigned and ad-hoc-signed disk images, plus an ad-hoc-signed app ZIP. To install from the ZIP, extract it first and open Tunnelblick.app from the extracted folder; do not launch the app from a mounted disk image. These packages are not Developer ID signed or notarized."
           if gh release view "$TAG_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$TAG_NAME" \
-              "$UNSIGNED_DMG" "$SIGNED_DMG" "$CHECKSUMS" \
+              "$UNSIGNED_DMG" "$SIGNED_DMG" "$APP_ZIP" "$CHECKSUMS" \
               --repo "$GITHUB_REPOSITORY" \
               --clobber
+            gh release edit "$TAG_NAME" \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "$title" \
+              --notes "$notes" \
+              --prerelease
           else
             gh release create "$TAG_NAME" \
-              "$UNSIGNED_DMG" "$SIGNED_DMG" "$CHECKSUMS" \
+              "$UNSIGNED_DMG" "$SIGNED_DMG" "$APP_ZIP" "$CHECKSUMS" \
               --repo "$GITHUB_REPOSITORY" \
               --verify-tag \
               --title "$title" \
