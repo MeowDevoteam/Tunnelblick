@@ -127,6 +127,7 @@ enum { userWantsUndecided, userWantsRetry, userWantsAbandon };
 
 static void cryptoTests(void) {
     NSString *secret = @"GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
+    assert([TBTotpGenerator isValidBase32Secret: secret]);
     const NSTimeInterval times[] = {59, 1111111109, 1111111111, 1234567890, 2000000000, 20000000000};
     NSArray *expected = @[@"94287082", @"07081804", @"14050471", @"89005924", @"69279037", @"65353130"];
     for (NSUInteger i = 0; i < expected.count; i++) {

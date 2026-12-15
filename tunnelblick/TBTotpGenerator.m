@@ -87,8 +87,7 @@ static NSString * normalizedBase32Secret(NSString * secret)
         if (  c == '='  ) {
             paddingStarted = YES;
             paddingLength++;
-        } else if (   ( c >= 'A' && c <= 'Z' )
-                   && c != 'I' && c != 'O' && c != 'U'  ) {
+        } else if (  c >= 'A' && c <= 'Z'  ) {
             if (  paddingStarted  ) {
                 return NO;
             }
