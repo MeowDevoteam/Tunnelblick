@@ -61,7 +61,8 @@ path_suffix () {
 
 codesign_v_t_or () {
 
-    # Sign an item (file, app, .dmg, or framework) with --timestamp and --options runtime
+    # Developer ID signatures use a timestamp and hardened runtime. Ad hoc signatures
+    # cannot validate third-party frameworks against a Team ID, so omit hardened runtime.
     #
     # codesign_v_t_or $1 [ $2 ]
     #   $1 = path
@@ -75,9 +76,16 @@ codesign_v_t_or () {
 
     local status; status=0
     set +e
-        local command; command="--verbose    --timestamp    --options runtime    --sign \"$SIGNING_IDENTITY\"    $2    \"$1\""
-		# shellcheck disable=SC2086
-        codesign                --verbose    --timestamp    --options runtime    --sign "$SIGNING_IDENTITY"    $2    "$1" > "$TMP_FILE_PATH" 2>&1
+        local command
+        if [ "$SIGNING_IDENTITY" = "-" ] ; then
+            command="--verbose --timestamp=none --options 0 --sign \"$SIGNING_IDENTITY\" $2 \"$1\""
+            # shellcheck disable=SC2086
+            codesign --verbose --timestamp=none --options 0 --sign "$SIGNING_IDENTITY" $2 "$1" > "$TMP_FILE_PATH" 2>&1
+        else
+            command="--verbose --timestamp --options runtime --sign \"$SIGNING_IDENTITY\" $2 \"$1\""
+            # shellcheck disable=SC2086
+            codesign --verbose --timestamp --options runtime --sign "$SIGNING_IDENTITY" $2 "$1" > "$TMP_FILE_PATH" 2>&1
+        fi
         status=$?
     set -e
 
