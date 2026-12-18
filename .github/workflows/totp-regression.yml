@@ -15,7 +15,7 @@ permissions:
 jobs:
   test:
     name: Run TOTP regression tests
-    runs-on: macos-15-intel
+    runs-on: macos-15
     steps:
       - name: Check out source
         uses: actions/checkout@v4
