@@ -15,6 +15,11 @@ static NSString * normalizedBase32Secret(NSString * secret)
 
 + (NSString *) parseOtpauthURI: (NSString *) uri
 {
+    return [self parametersFromOtpauthURI: uri][@"secret"];
+}
+
++ (NSDictionary *) parametersFromOtpauthURI: (NSString *) uri
+{
     if (  [uri length] == 0  ) {
         return nil;
     }
@@ -40,6 +45,8 @@ static NSString * normalizedBase32Secret(NSString * secret)
         return nil;
     }
     NSString * secret = nil;
+    NSString * algorithm = @"SHA1";
+    BOOL foundAlgorithm = NO;
     for ( NSURLQueryItem * item in [components queryItems]  ) {
         NSString * name = [[item name] lowercaseString];
         NSString * value = [item value];
@@ -52,9 +59,13 @@ static NSString * normalizedBase32Secret(NSString * secret)
             }
             secret = normalizedBase32Secret(value);
         } else if (  [name isEqualToString: @"algorithm"]  ) {
-            if (  [value caseInsensitiveCompare: @"SHA1"] != NSOrderedSame  ) {
+            if (  foundAlgorithm
+                || (  [value caseInsensitiveCompare: @"SHA1"] != NSOrderedSame
+                   && [value caseInsensitiveCompare: @"SHA256"] != NSOrderedSame  )  ) {
                 return nil;
             }
+            algorithm = [value uppercaseString];
+            foundAlgorithm = YES;
         } else if (  [name isEqualToString: @"digits"]  ) {
             if (  ! [value isEqualToString: @"6"]  ) {
                 return nil;
@@ -68,7 +79,7 @@ static NSString * normalizedBase32Secret(NSString * secret)
         }
     }
 
-    return secret;
+    return secret ? @{@"secret": secret, @"algorithm": algorithm} : nil;
 }
 
 + (BOOL) isValidBase32Secret: (NSString *) secret
@@ -198,8 +209,34 @@ static NSString * normalizedBase32Secret(NSString * secret)
                               period: (NSUInteger) period
                               atTime: (NSTimeInterval) timestamp
 {
+    return [self generateCodeWithSecret: base32Secret algorithm: @"SHA1"
+                                  digits: digits period: period atTime: timestamp];
+}
+
++ (NSString *) generateCodeWithSecret: (NSString *) base32Secret
+                            algorithm: (NSString *) algorithm
+                               digits: (NSUInteger) digits
+                               period: (NSUInteger) period
+                               atTime: (NSTimeInterval) timestamp
+{
+    if (  [algorithm length] == 0  ) {
+        return nil;
+    }
+
     NSData * keyData = [self decodeBase32Secret: base32Secret];
     if (  ! keyData  ) {
+        return nil;
+    }
+
+    CCHmacAlgorithm hmacAlgorithm;
+    size_t hmacLength;
+    if (  [algorithm caseInsensitiveCompare: @"SHA1"] == NSOrderedSame  ) {
+        hmacAlgorithm = kCCHmacAlgSHA1;
+        hmacLength = CC_SHA1_DIGEST_LENGTH;
+    } else if (  [algorithm caseInsensitiveCompare: @"SHA256"] == NSOrderedSame  ) {
+        hmacAlgorithm = kCCHmacAlgSHA256;
+        hmacLength = CC_SHA256_DIGEST_LENGTH;
+    } else {
         return nil;
     }
 
@@ -220,10 +257,10 @@ static NSString * normalizedBase32Secret(NSString * secret)
         counter >>= 8;
     }
 
-    unsigned char hmac[CC_SHA1_DIGEST_LENGTH];
-    CCHmac(kCCHmacAlgSHA1, [keyData bytes], [keyData length], counterBytes, 8, hmac);
+    unsigned char hmac[CC_SHA256_DIGEST_LENGTH];
+    CCHmac(hmacAlgorithm, [keyData bytes], [keyData length], counterBytes, 8, hmac);
 
-    unsigned int offset = hmac[CC_SHA1_DIGEST_LENGTH - 1] & 0x0F;
+    unsigned int offset = hmac[hmacLength - 1] & 0x0F;
     unsigned int binaryCode = ((hmac[offset] & 0x7F) << 24)
                             | ((hmac[offset + 1] & 0xFF) << 16)
                             | ((hmac[offset + 2] & 0xFF) << 8)

@@ -10,8 +10,16 @@
 + (NSString *) secretFromPastedString: (NSString *) pastedString
                                 error: (NSString **) errorOut;
 
+// Return the secret and algorithm from a pasted URI or Base32 string.
++ (NSDictionary *) parametersFromPastedString: (NSString *) pastedString
+                                         error: (NSString **) errorOut;
+
 // Read a provisioning payload from a QR image file.
 + (NSString *) secretFromQRImageAtPath: (NSString *) imagePath
                                  error: (NSString **) errorOut;
+
+// Return the secret and algorithm from a provisioning QR image.
++ (NSDictionary *) parametersFromQRImageAtPath: (NSString *) imagePath
+                                          error: (NSString **) errorOut;
 
 @end

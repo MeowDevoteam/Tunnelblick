@@ -19,10 +19,15 @@
 + (BOOL) keychainHasTotpSecretForCredentialsName: (NSString *) credentialsName;
 
 + (NSString *) totpSecretForDisplayName: (NSString *) displayName;
++ (NSString *) totpAlgorithmForDisplayName: (NSString *) displayName;
 + (NSString *) currentTotpCodeForDisplayName: (NSString *) displayName;
 + (NSString *) totpCodeForDisplayName: (NSString *) displayName atTime: (NSTimeInterval) timestamp;
 
 + (BOOL) saveTotpSecret: (NSString *) base32Secret
+        forDisplayName: (NSString *) displayName;
+
++ (BOOL) saveTotpSecret: (NSString *) base32Secret
+              algorithm: (NSString *) algorithm
         forDisplayName: (NSString *) displayName;
 
 + (void) deleteTotpSecretForDisplayName: (NSString *) displayName;

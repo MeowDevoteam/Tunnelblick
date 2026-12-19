@@ -10,6 +10,9 @@
 // Extract the Base32 secret from an otpauth URI; return nil if it is invalid.
 + (NSString *) parseOtpauthURI: (NSString *) uri;
 
+// Return the Base32 secret and HMAC algorithm from an otpauth URI.
++ (NSDictionary *) parametersFromOtpauthURI: (NSString *) uri;
+
 // Decode a Base32 secret into NSData.
 + (NSData *) decodeBase32Secret: (NSString *) base32Secret;
 
@@ -19,6 +22,12 @@
                                period: (NSUInteger) period;
 
 + (NSString *) generateCodeWithSecret: (NSString *) base32Secret
+                              digits: (NSUInteger) digits
+                              period: (NSUInteger) period
+                              atTime: (NSTimeInterval) timestamp;
+
++ (NSString *) generateCodeWithSecret: (NSString *) base32Secret
+                            algorithm: (NSString *) algorithm
                               digits: (NSUInteger) digits
                               period: (NSUInteger) period
                               atTime: (NSTimeInterval) timestamp;

@@ -2041,15 +2041,17 @@ TBSYNTHESIZE_OBJECT_GET(retain, TBButton *, authenticateOnConnectCheckbox)
     }
 
     NSString * error = nil;
-    NSString * secret = [TBTotpSecretImporter secretFromPastedString: [totpSecretInputTF stringValue] error: &error];
-    if (  ! secret  ) {
+    NSDictionary * parameters = [TBTotpSecretImporter parametersFromPastedString: [totpSecretInputTF stringValue] error: &error];
+    if (  ! parameters  ) {
         TBRunAlertPanel(NSLocalizedString(@"Invalid Secret", @"Window title"),
                         error ? error : NSLocalizedString(@"The secret could not be saved.", @"Window text"),
                         nil, nil, nil);
         return;
     }
 
-    if (  ! [TBTotpCredentials saveTotpSecret: secret forDisplayName: configurationName]  ) {
+    if (  ! [TBTotpCredentials saveTotpSecret: parameters[@"secret"]
+                                     algorithm: parameters[@"algorithm"]
+                               forDisplayName: configurationName]  ) {
         TBRunAlertPanel(NSLocalizedString(@"Error", @"Window title"),
                         NSLocalizedString(@"Could not save the TOTP secret to the Keychain.", @"Window text"),
                         nil, nil, nil);
@@ -2081,15 +2083,17 @@ TBSYNTHESIZE_OBJECT_GET(retain, TBButton *, authenticateOnConnectCheckbox)
 
     NSString * path = [[panel URL] path];
     NSString * importError = nil;
-    NSString * secret = [TBTotpSecretImporter secretFromQRImageAtPath: path error: &importError];
-    if (  ! secret  ) {
+    NSDictionary * parameters = [TBTotpSecretImporter parametersFromQRImageAtPath: path error: &importError];
+    if (  ! parameters  ) {
         TBRunAlertPanel(NSLocalizedString(@"Import Failed", @"Window title"),
                         importError ? importError : NSLocalizedString(@"Could not import the QR code.", @"Window text"),
                         nil, nil, nil);
         return;
     }
 
-    if (  ! [TBTotpCredentials saveTotpSecret: secret forDisplayName: configurationName]  ) {
+    if (  ! [TBTotpCredentials saveTotpSecret: parameters[@"secret"]
+                                     algorithm: parameters[@"algorithm"]
+                               forDisplayName: configurationName]  ) {
         TBRunAlertPanel(NSLocalizedString(@"Error", @"Window title"),
                         NSLocalizedString(@"Could not save the TOTP secret to the Keychain.", @"Window text"),
                         nil, nil, nil);

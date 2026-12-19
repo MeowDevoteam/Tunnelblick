@@ -1,5 +1,6 @@
 #import <Cocoa/Cocoa.h>
 #import "TBTotpGenerator.h"
+#import "TBTotpSecretImporter.h"
 #import "TBTotpTiming.h"
 #import "NSTimer+TB.h"
 #include <assert.h>
@@ -140,12 +141,37 @@ static void cryptoTests(void) {
     }
     assert([[TBTotpGenerator generateCodeWithSecret: secret digits: 6 period: 30 atTime: 59] isEqualToString: @"287082"]);
     assert([[TBTotpGenerator generateCodeWithSecret: secret digits: 6 period: 30 atTime: 1111111109] isEqualToString: @"081804"]);
+    NSString *sha256Secret = @"GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZA====";
+    const NSTimeInterval sha256Times[] = {59, 1111111109, 1111111111, 1234567890, 2000000000, 20000000000};
+    NSArray *sha256Expected = @[@"46119246", @"68084774", @"67062674", @"91819424", @"90698825", @"77737706"];
+    for (NSUInteger i = 0; i < sha256Expected.count; i++) {
+        NSString *code = [TBTotpGenerator generateCodeWithSecret: sha256Secret algorithm: @"SHA256"
+                                                           digits: 8 period: 30 atTime: sha256Times[i]];
+        assert([code isEqualToString: sha256Expected[i]]);
+    }
+    assert([[TBTotpGenerator generateCodeWithSecret: sha256Secret algorithm: @"SHA256"
+                                              digits: 6 period: 30 atTime: 59] isEqualToString: @"119246"]);
+    assert(![TBTotpGenerator generateCodeWithSecret: sha256Secret algorithm: @"SHA512"
+                                              digits: 6 period: 30 atTime: 59]);
     assert(![TBTotpGenerator generateCodeWithSecret: secret digits: 20 period: 30 atTime: 59]);
     assert(![TBTotpGenerator generateCodeWithSecret: secret digits: 6 period: 30 atTime: NAN]);
     assert(![TBTotpGenerator generateCodeWithSecret: secret digits: 6 period: 30 atTime: -1]);
     assert([TBTotpGenerator parseOtpauthURI: @"otpauth://totp/VPN?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&issuer=VPN"]);
     assert(![TBTotpGenerator parseOtpauthURI: @"otpauth://hotp/VPN?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"]);
-    assert(![TBTotpGenerator parseOtpauthURI: @"otpauth://totp/VPN?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&algorithm=SHA256"]);
+    NSDictionary *sha256Parameters = [TBTotpGenerator parametersFromOtpauthURI:
+        @"otpauth://totp/providerName:user?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZA%3D%3D%3D%3D&issuer=Issuer&algorithm=SHA256"];
+    assert([sha256Parameters[@"secret"] isEqualToString: sha256Secret]);
+    assert([sha256Parameters[@"algorithm"] isEqualToString: @"SHA256"]);
+    NSDictionary *sha1Parameters = [TBTotpGenerator parametersFromOtpauthURI:
+        @"otpauth://totp/VPN?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"];
+    assert([sha1Parameters[@"algorithm"] isEqualToString: @"SHA1"]);
+    NSDictionary *importedParameters = [TBTotpSecretImporter parametersFromPastedString:
+        @"otpauth://totp/providerName:user?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZA%3D%3D%3D%3D&issuer=Issuer&algorithm=SHA256"
+                                                                                 error: NULL];
+    assert([importedParameters[@"secret"] isEqualToString: sha256Secret]);
+    assert([importedParameters[@"algorithm"] isEqualToString: @"SHA256"]);
+    assert([TBTotpGenerator parseOtpauthURI: @"otpauth://totp/VPN?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&algorithm=SHA1"]);
+    assert(![TBTotpGenerator parametersFromOtpauthURI: @"otpauth://totp/VPN?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&algorithm=SHA512"]);
     assert(![TBTotpGenerator parseOtpauthURI: @"otpauth://totp/VPN?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&digits=8"]);
     assert(![TBTotpGenerator parseOtpauthURI: @"otpauth://totp/VPN?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&period=60"]);
     assert(![TBTotpGenerator isValidBase32Secret: @"AB=CD"]);

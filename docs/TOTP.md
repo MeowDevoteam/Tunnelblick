@@ -4,13 +4,13 @@ This document describes Tunnelblick's optional local TOTP support. Start with th
 
 ## Scope
 
-The supported login format is a saved base password followed directly by a six-digit TOTP code. The application uses HMAC-SHA1 and a 30-second time step. QR import extracts the provisioning seed once; it is not used to recognize an image on each connection.
+The supported login format is a saved base password followed directly by a six-digit TOTP code. The application supports HMAC-SHA1 and HMAC-SHA256 with a 30-second time step. QR import extracts the provisioning seed and algorithm once; it is not used to recognize an image on each connection.
 
-The importer accepts Base32 text and extracts the `secret` query parameter from an `otpauth://totp/` URI. It rejects HOTP URIs, unsupported query parameters, and URI parameters other than HMAC-SHA1, six digits, and a 30-second period. Authenticator transfer payloads using `otpauth-migration://` are not supported.
+The importer accepts Base32 text and extracts the `secret` query parameter from an `otpauth://totp/` URI. A plain Base32 seed defaults to HMAC-SHA1. URI imports support HMAC-SHA1 or HMAC-SHA256, six digits, and a 30-second period. HOTP URIs, other algorithms and unsupported query parameters are rejected. Authenticator transfer payloads using `otpauth-migration://` are not supported.
 
 ## Modules
 
-- `TBTotpGenerator.h/.m`: Base32 validation and decoding, provisioning-URI secret extraction, and RFC 6238 generation using CommonCrypto. The timestamp-taking method supports deterministic tests.
+- `TBTotpGenerator.h/.m`: Base32 validation and decoding, provisioning-URI parameter extraction, and RFC 6238 HMAC-SHA1/SHA256 generation using CommonCrypto. The timestamp-taking method supports deterministic tests.
 - `TBTotpSecretImporter.h/.m`: text import and local QR decoding using Vision's `VNDetectBarcodesRequest`.
 - `TBTotpCredentials.h/.m`: credentials-group resolution, Keychain storage, preferences, and the six-digit/30-second generation entry point.
 - `TBTotpTiming.h`: shared timing constants and fresh-code/retry calculations.
@@ -93,7 +93,7 @@ User-facing strings use `NSLocalizedString` with English source keys. This imple
 
 Run `python3 tests/run-tests.py` on macOS. It compiles the production generator and selected authentication methods with in-memory doubles for OS and connection interactions. It does not read real Keychain entries or contact a VPN server.
 
-Coverage includes RFC 6238 vectors, leading zeros, expiry boundaries, fresh-code waiting, retry limits, duplicate events, reconnect state, cancellation, manual authentication, static/CRV1 challenge isolation, skipping the saved-credential login window, refreshing a token at submission, respecting the token checkbox, and cancelling submission when generation fails.
+Coverage includes RFC 6238 SHA1 and SHA256 vectors, URI algorithm extraction, leading zeros, expiry boundaries, fresh-code waiting, retry limits, duplicate events, reconnect state, cancellation, manual authentication, static/CRV1 challenge isolation, skipping the saved-credential login window, refreshing a token at submission, respecting the token checkbox, and cancelling submission when generation fails.
 
 These tests do not replace manual verification of QR import, actual Keychain storage, UI layout, or compatibility with a particular VPN server. Build this branch using the upstream [build instructions](../Building%20Tunnelblick%20from%20Source%20Code.markdown) before performing those checks.
 

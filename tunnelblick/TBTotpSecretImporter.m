@@ -12,6 +12,12 @@
 + (NSString *) secretFromPastedString: (NSString *) pastedString
                                 error: (NSString **) errorOut
 {
+    return [self parametersFromPastedString: pastedString error: errorOut][@"secret"];
+}
+
++ (NSDictionary *) parametersFromPastedString: (NSString *) pastedString
+                                         error: (NSString **) errorOut
+{
     if (  errorOut  ) {
         *errorOut = nil;
     }
@@ -26,9 +32,9 @@
     NSString * trimmed = [pastedString stringByTrimmingCharactersInSet: [NSCharacterSet whitespaceAndNewlineCharacterSet]];
 
     if (  [[trimmed lowercaseString] hasPrefix: @"otpauth://"]  ) {
-        NSString * secret = [TBTotpGenerator parseOtpauthURI: trimmed];
-        if (  secret  ) {
-            return secret;
+        NSDictionary * parameters = [TBTotpGenerator parametersFromOtpauthURI: trimmed];
+        if (  parameters  ) {
+            return parameters;
         }
         if (  errorOut  ) {
             *errorOut = NSLocalizedString(@"The otpauth URI is invalid or does not contain a valid secret.", @"Window text");
@@ -40,7 +46,7 @@
     if (  [TBTotpGenerator isValidBase32Secret: normalized]  ) {
         NSData * decoded = [TBTotpGenerator decodeBase32Secret: normalized];
         if (  decoded  ) {
-            return normalized;
+            return @{@"secret": normalized, @"algorithm": @"SHA1"};
         }
     }
 
@@ -52,6 +58,12 @@
 
 + (NSString *) secretFromQRImageAtPath: (NSString *) imagePath
                                  error: (NSString **) errorOut
+{
+    return [self parametersFromQRImageAtPath: imagePath error: errorOut][@"secret"];
+}
+
++ (NSDictionary *) parametersFromQRImageAtPath: (NSString *) imagePath
+                                          error: (NSString **) errorOut
 {
     if (  errorOut  ) {
         *errorOut = nil;
@@ -145,9 +157,9 @@
         return nil;
     }
 
-    NSString * secret = [self secretFromPastedString: payload error: errorOut];
+    NSDictionary * parameters = [self parametersFromPastedString: payload error: errorOut];
     [payload release];
-    return secret;
+    return parameters;
 }
 
 @end

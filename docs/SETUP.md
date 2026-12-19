@@ -4,9 +4,9 @@ This guide covers Tunnelblick's optional local automatic security-code feature.
 
 ## Before setup
 
-Your VPN must accept a password followed directly by a standard TOTP code: six digits, HMAC-SHA1, and a 30-second period. Obtain the provisioning seed or its standard QR image through your account's supported enrollment flow. A changing six-digit code is not a seed.
+Your VPN must accept a password followed directly by a standard TOTP code: six digits, HMAC-SHA1 or HMAC-SHA256, and a 30-second period. Obtain the provisioning seed or its standard QR image through your account's supported enrollment flow. A changing six-digit code is not a seed.
 
-An `otpauth://totp/...` URI or a plain Base32 seed can be imported as text. A QR image must contain that supported provisioning payload. Google Authenticator's multi-account transfer format (`otpauth-migration://`) is not supported. URI parameters must use the supported defaults: HMAC-SHA1, six digits, and a 30-second period.
+An `otpauth://totp/...` URI or a plain Base32 seed can be imported as text. A QR image must contain that supported provisioning payload. Google Authenticator's multi-account transfer format (`otpauth-migration://`) is not supported. URI parameters may specify HMAC-SHA1 or HMAC-SHA256, six digits, and a 30-second period. A plain Base32 seed uses HMAC-SHA1.
 
 ## Configure once
 
@@ -37,7 +37,7 @@ If no automatic code can be generated when submitting the login window, the auto
 
 ## If the server rejects every attempt
 
-Check the base password and the enrollment seed, then confirm the Mac's date and time are synchronized. Verify that the server expects `password + code`, with no separator, and uses the supported TOTP parameters. A seed imported from an HOTP account or an account with different algorithm, period, or digit settings will not make that account compatible.
+Check the base password and the enrollment seed, then confirm the Mac's date and time are synchronized. Verify that the server expects `password + code`, with no separator, and uses the supported TOTP parameters. A seed imported from an HOTP account or an account with a different period or digit setting will not make that account compatible.
 
 Automatic retries cannot repair a revoked seed, disabled account, incorrect password, or a server that expects a different authentication flow. The attempt limit intentionally prevents an endless retry loop.
 

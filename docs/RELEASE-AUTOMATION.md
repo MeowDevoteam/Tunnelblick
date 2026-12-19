@@ -1,6 +1,6 @@
 # Automated release builds
 
-`.github/workflows/release-binary.yml` builds and attaches Tunnelblick disk images and an app ZIP when a beta version tag is pushed. The tag version must match `tunnelblick/TBVersionString.txt`; for version `10.1beta09`, either `10.1beta09` or `v10.1beta09` is accepted.
+`.github/workflows/release-binary.yml` builds and attaches Tunnelblick disk images and an app ZIP when a beta version tag is pushed. The tag version must match `tunnelblick/TBVersionString.txt`; for version `10.1beta10`, either `10.1beta10` or `v10.1beta10` is accepted.
 
 ## Runner requirements
 

@@ -39,8 +39,10 @@ with tempfile.TemporaryDirectory(prefix='tunnelblick-totp-tests-') as temporary:
                '-I' + str(root / 'tunnelblick'), '-I' + temporary,
                '-fmodules-cache-path=' + str(work / 'ModuleCache'),
                '-framework', 'Cocoa', str(root / 'tests/AutomaticTotpTests.m'),
+               str(root / 'tunnelblick/TBTotpSecretImporter.m'),
                str(root / 'tunnelblick/TBTotpGenerator.m'),
-               str(root / 'tunnelblick/NSTimer+TB.m'), '-o', str(work / 'tests')]
+               str(root / 'tunnelblick/NSTimer+TB.m'), '-framework', 'Vision',
+               '-o', str(work / 'tests')]
     subprocess.run(command, check=True, cwd=root)
     subprocess.run([str(work / 'tests')], check=True, cwd=root)
     source = (root / 'tunnelblick/AuthAgent.m').read_text()
